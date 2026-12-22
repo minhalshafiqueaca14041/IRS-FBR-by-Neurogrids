@@ -1,0 +1,341 @@
+"""Generate the Markdown analysis of Ferrous vs. Non-Ferrous Metals & Steel under Pakistan's Sales Tax Regime."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+
+@dataclass(frozen=True)
+class Table:
+    headers: list[str]
+    rows: list[list[str]]
+    align: str = ":---"
+
+    def render(self) -> str:
+        header_line = "| " + " | ".join(self.headers) + " |"
+        sep_line = "| " + " | ".join([self.align] * len(self.headers)) + " |"
+        row_lines = ["| " + " | ".join(row) + " |" for row in self.rows]
+        return "\n".join([header_line, sep_line, *row_lines])
+
+
+def render_numbered_list(items: Iterable[str]) -> str:
+    return "\n".join(f"{idx}. {item}" for idx, item in enumerate(items, start=1))
+
+
+def render_bullets(items: Iterable[str], indent: int = 0) -> str:
+    prefix = " " * indent + "* "
+    return "\n".join(f"{prefix}{item}" for item in items)
+
+
+def build_executive_summary() -> str:
+    points = [
+        "**Metallurgical Relation:** **Metals** are the overarching category, divided into **ferrous** (iron-based) and **non-ferrous** (non-iron-based) metals. **Steel** is not a separate category outside of ferrous metals; rather, it is the most prominent *subset* of ferrous metals (an alloy of iron and carbon).",
+        "**Statutory Classification:** Under the **Sales Tax Act, 1990** (which relies on the Pakistan Customs Tariff / HS Codes), ferrous metals and steel are strictly confined to **Chapters 72 and 73**, whereas non-ferrous metals are classified separately under **Chapters 74 through 81**.",
+        "**Applicability of Steel Sector SROs:** **No.** Non-ferrous metals do **not** fall within the scope of the Iron and Steel Sector, and Steel Sector SROs (such as minimum valuation notifications under Section 2(46) or electronic production monitoring orders under Section 40C) do **not** apply to non-ferrous metals—subject to specific statutory exceptions and composite-unit edge cases detailed in Part 3.",
+    ]
+    return "\n".join([
+        "## Executive Summary",
+        "",
+        render_numbered_list(points),
+    ])
+
+
+def build_part_1() -> str:
+    metals_section = "\n".join([
+        "### 1. Metals (The Broad Umbrella)",
+        r"Metals are chemical elements or alloys characterized by high electrical and thermal conductivity, malleability, ductility, and metallic luster. For industrial, commercial, and customs tariff purposes, base metals are universally bifurcated into two primary groups based on the presence of **Iron ($\text{Fe}$)**:",
+        render_bullets([
+            "**Ferrous Metals**",
+            "**Non-Ferrous Metals**",
+        ]),
+    ])
+
+    ferrous_section = "\n".join([
+        "### 2. Ferrous Metals",
+        r"Ferrous metals are metals and alloys whose primary constituent by weight is **Iron ($\text{Fe}$)**.",
+        render_bullets([
+            "**Examples:** Pig iron, cast iron, wrought iron, carbon steel, alloy steel, and stainless steel.",
+            "**Key Properties:** Generally high tensile strength, magnetic (with exceptions like austenitic stainless steel), and susceptible to oxidation (rust) when exposed to moisture unless alloyed with protective elements.",
+        ]),
+    ])
+
+    non_ferrous_section = "\n".join([
+        "### 3. Non-Ferrous Metals",
+        "Non-ferrous metals are metals and alloys that do **not** contain iron in appreciable quantities.",
+        render_bullets([
+            r"**Examples:** Copper ($\text{Cu}$), Aluminum ($\text{Al}$), Lead ($\text{Pb}$), Zinc ($\text{Zn}$), Nickel ($\text{Ni}$), Tin ($\text{Sn}$), Titanium ($\text{Ti}$), and their alloys such as **Brass** ($\text{Cu} + \text{Zn}$) and **Bronze** ($\text{Cu} + \text{Sn}$).",
+            "**Key Properties:** Non-magnetic, higher resistance to corrosion, generally lighter (e.g., aluminum) or superior electrical conductors (e.g., copper), and typically higher in per-ton market value than standard carbon steel.",
+        ]),
+    ])
+
+    steel_relation_section = "\n".join([
+        "### 4. Their Relation to Steel",
+        r"**Steel** is a specific **ferrous alloy** composed primarily of **Iron ($\text{Fe}$)** and **Carbon ($\text{C}$)** (typically containing less than $2\%$ carbon by weight).",
+        render_bullets([
+            "**Relation to Ferrous Metals:** All steel is a ferrous metal, but not all ferrous metals are steel (for example, cast iron has $> 2\%$ carbon, and pig iron is an intermediate iron product—both are ferrous, but neither is steel).",
+            r"**Relation to Non-Ferrous Metals:** Non-ferrous elements (such as Chromium ($\text{Cr}$), Nickel ($\text{Ni}$), Manganese ($\text{Mn}$), or Molybdenum ($\text{Mo}$)) are frequently added to steel in controlled percentages to create **stainless steel** or **alloy steel**. However, because **iron remains the predominant element by weight**, the resulting alloy is still legally and metallurgically classified as **steel (ferrous)**, not a non-ferrous metal.",
+        ]),
+    ])
+
+    comparison_table = Table(
+        headers=[
+            "Feature",
+            "Metals (General)",
+            "Ferrous Metals",
+            "Steel (Subset of Ferrous)",
+            "Non-Ferrous Metals",
+        ],
+        rows=[
+            [
+                "**Primary Element**",
+                "Any metallic element",
+                r"Iron ($\text{Fe}$)",
+                r"Iron ($\text{Fe}$) + Carbon ($<2\%$)",
+                "Copper, Aluminum, Lead, Zinc, etc.",
+            ],
+            [
+                "**Iron Content**",
+                "Varies",
+                "Predominant",
+                "Predominant",
+                "Absent or trace impurities",
+            ],
+            [
+                "**Magnetism**",
+                "Varies",
+                "Mostly magnetic",
+                "Mostly magnetic (except certain stainless grades)",
+                "Non-magnetic",
+            ],
+            [
+                "**Examples**",
+                "All base/precious metals",
+                "Cast iron, wrought iron, pig iron, steel",
+                "Rebars, billets, ingots, sheets, stainless steel",
+                "Copper wire, aluminum profiles, brass, lead",
+            ],
+        ],
+    ).render()
+
+    return "\n\n".join([
+        "## Part 1: Metallurgical & Technical Distinction",
+        metals_section,
+        ferrous_section,
+        non_ferrous_section,
+        steel_relation_section,
+        comparison_table,
+    ])
+
+
+def build_part_2() -> str:
+    intro = "\n".join([
+        "## Part 2: Scope & Differences under the Sales Tax Act, 1990, Rules 2006, and Steel Sector SROs",
+        "",
+        "Under Pakistan's federal tax framework, the **Sales Tax Act, 1990** does not invent independent metallurgical definitions. Instead, it incorporates the **Harmonized System (HS) / Pakistan Customs Tariff (PCT)** classification from the First Schedule to the Customs Act, 1969.",
+    ])
+
+    tariff_section = "\n".join([
+        "### 1. Tariff Classification (Section XV: Base Metals)",
+        "The law draws a rigid statutory line between ferrous/steel products and non-ferrous products:",
+        "",
+        "* **Ferrous Metals & Steel (Chapters 72 & 73):**",
+        render_bullets(
+            [
+                "**Chapter 72 (*Iron and Steel*):** Covers primary materials, ferrous waste and scrap (`PCT 72.04`), ingots, billets (`72.07`), flat-rolled products, bars and rods (`72.13`, `72.14`), angles/shapes, stainless steel, and other alloy steels.",
+                "**Chapter 73 (*Articles of Iron or Steel*):** Covers downstream fabricated steel items such as pipes, tubes, structures, tanks, and fasteners.",
+            ],
+            indent=2,
+        ),
+        "* **Non-Ferrous Metals (Chapters 74 to 81):**",
+        render_bullets(
+            [
+                "**Chapter 74:** Copper and articles thereof (including copper waste and scrap `PCT 74.04`).",
+                "**Chapter 75:** Nickel and articles thereof.",
+                "**Chapter 76:** Aluminum and articles thereof.",
+                "**Chapter 78:** Lead and articles thereof.",
+                "**Chapter 79:** Zinc and articles thereof.",
+                "**Chapter 80:** Tin and articles thereof.",
+                "**Chapter 81:** Other base metals (e.g., Tungsten, Titanium, Cobalt).",
+            ],
+            indent=2,
+        ),
+        "",
+        "> **Rule for Alloys (Section XV, Note 5 of the Pakistan Customs Tariff):** An alloy of base metals is classified as an alloy of the metal that **predominates by weight** over each of the other metals. Consequently, stainless steel (iron + chromium/nickel) remains in **Chapter 72 (Steel)**, while brass (copper + zinc) remains in **Chapter 74 (Non-Ferrous)**.",
+    ])
+
+    regime_a = "\n".join([
+        "#### A. The Iron & Steel Sector Regime",
+        "Because of high revenue sensitivity and historical under-invoicing in the melting and re-rolling supply chain, the FBR subjects the Iron and Steel Sector to specialized regulatory and valuation controls:",
+        "1. **Minimum Value of Supply SROs (First Proviso to Section 2(46)):**",
+        render_bullets(
+            [
+                "Historically, the steel sector operated under electricity-based fixed tax rules (the erstwhile *Chapter XI of the Sales Tax Special Procedure Rules, 2007*, which was omitted via the Finance Act, 2019).",
+                "Currently, steel melters, re-rollers, and ship-breakers operate under the normal VAT regime, **but** their taxable value cannot be lower than the minimum values fixed by the FBR via SROs.",
+                "Under **S.R.O. 2402(I)/2025** (dated December 10, 2025, superseding earlier fixed-rupee notifications such as S.R.O. 501(I)/2023) and subsequent amendments (**S.R.O. 1829(I)/2026** and **S.R.O. 2086(I)/2026**), minimum supply values for locally manufactured steel bars, long profiles, billets, ingots, ship plates, and specified remeltable iron/steel scrap are dynamically benchmarked against the Pakistan Bureau of Statistics (PBS) average retail prices of steel bars.",
+            ],
+            indent=3,
+        ),
+        "2. **Electronic Monitoring of Production & Dispatch (Section 40C & Sales Tax Rules, 2006):**",
+        render_bullets(
+            [
+                "Under **Section 40C** of the Sales Tax Act, 1990, read with **Chapter XIV-BA of the Sales Tax Rules, 2006** and **STGO 29 of 2026**, the FBR mandates electronic production monitoring systems (weighbridges, dimension/size verification cameras, and real-time data integration through FBR-authorized vendors) specifically for **steel melters, re-rollers, and composite steel units** in the Iron and Steel Sector.",
+            ],
+            indent=3,
+        ),
+        "3. **Specific Scrap Exemptions (Sixth Schedule):**",
+        render_bullets(
+            [
+                "Under **Table-2, Serial No. 57 of the Sixth Schedule**, local supplies of specified iron and steel scrap (`PCT 7204.4100`, `7204.3000`, `7204.4990`) enjoy conditional exemption, subject to specific statutory exclusions (such as supplies made by manufacturer-cum-exporters of recycled copper authorized under the Export Facilitation Scheme, 2021).",
+            ],
+            indent=3,
+        ),
+    ])
+
+    regime_b = "\n".join([
+        "#### B. The Non-Ferrous Metals Regime",
+        'Non-ferrous metals are **not** governed by a unified "sector-wide" special procedure or PBS-linked minimum valuation regime:',
+        "1. **Standard VAT Assessment:** Supplies of copper, aluminum, zinc, brass, etc., are generally taxed under **Section 3(1)** at the standard rate on their actual open-market transaction value under **Section 2(46)** (unless specific customs valuation rulings apply at the import stage under Section 25A of the Customs Act, 1969).",
+        "2. **Targeted Withholding Provisions (Eleventh Schedule):** Rather than applying steel sector rules, the legislature targets high-risk non-ferrous supply chains individually through the **Eleventh Schedule** (Sales Tax Withholding):",
+        render_bullets(
+            [
+                "**Lead and Scrap Batteries:** Subject to enhanced sales tax withholding (80% of applicable sales tax) to curb fake/flying invoices in the battery manufacturing sector.",
+                "**Copper Cable Cutting Scrap (`PCT 7404.0090`):** Explicitly named in the Eleventh Schedule alongside ferrous scrap (`7204.4990`) to regulate withholding obligations.",
+            ],
+            indent=3,
+        ),
+        r'3. **Explicit Segregation in Ship-Breaking:** Even in legacy ship-breaking notifications (e.g., S.R.O. 940(I)/98 and S.R.O. 699(I)/2002), the FBR consistently listed "non-ferrous metals" (typically estimated at $\sim 0.5\%$ of vessel weight) as a separate category distinct from ferrous ship plates, cast iron, and remeltable steel scrap.',
+    ])
+
+    regime_section = "\n\n".join([
+        "### 2. Collective Tax Regime Difference: Steel Sector vs. Non-Ferrous Metals",
+        regime_a,
+        regime_b,
+    ])
+
+    return "\n\n".join([intro, tariff_section, regime_section])
+
+
+def build_part_3() -> str:
+    conclusion = "\n".join([
+        "### Conclusion",
+        "**No.** Non-ferrous metals do **not** fall under the scope of the Iron and Steel Sector, and SROs issued specifically for the Steel Sector are **not legally applicable** to non-ferrous metals.",
+    ])
+
+    legal_basis = "\n".join([
+        "### Legal & Statutory Basis for Exclusion",
+        render_numbered_list([
+            "**Strict Construction of Fiscal Statutes & SROs:** Under settled principles of Pakistani tax jurisprudence, charging provisions, valuation notifications, and regulatory SROs must be construed strictly according to their plain wording. There is no room for intendment or extending a notification by analogy. Because Steel Sector SROs (e.g., S.R.O. 2402(I)/2025, S.R.O. 2086(I)/2026) and STGOs (e.g., STGO 29 of 2026) explicitly restrict their schedules to **iron and steel products** (steel bars, billets, ingots, ferrous scrap under Chapter 72), they cannot be stretched to cover aluminum extrusions, copper ingots, or brass rods (Chapters 74–81).",
+            "**Expression of One Thing Implies Exclusion of the Other (*Expressio Unius Est Exclusio Alterius*):** Where the Parliament or FBR intends to bring a non-ferrous metal under a special tax control (such as lead scrap batteries or copper cable cutting scrap `7404.0090` in the Eleventh Schedule), it explicitly names the metal and its corresponding non-ferrous PCT heading. The absence of Chapters 74–81 from Steel Sector SROs confirms deliberate legislative exclusion.",
+            "**Technical Incompatibility of Benchmarks:** Steel Sector minimum valuation SROs are mathematically tied to the PBS retail price of **steel bars**. Applying a steel rebar price benchmark to copper (which trades at multiples of steel's price) or aluminum would be commercially irrational and *ultra vires* the scope of the notification.",
+        ]),
+    ])
+
+    edge_cases = "\n".join([
+        "### Critical Edge Cases & Compliance Risks",
+        "While non-ferrous metals are excluded as a general rule, taxpayers must be cautious of three practical overlap scenarios where Steel Sector SROs or FBR enforcement may still be triggered:",
+        "",
+        "1. **Recycled Copper Exporters Supplying Ferrous By-Products:**",
+        render_bullets(
+            [
+                "A manufacturer-cum-exporter of recycled copper (operating primarily in the non-ferrous sector under the Export Facilitation Scheme, 2021) often generates **remeltable iron and steel scrap** as a by-product.",
+                r"Under the exclusion to **Sixth Schedule (Table-2, S. No. 57)** and the amendments introduced via **S.R.O. 1829(I)/2026** and **S.R.O. 2086(I)/2026**, the supply of that *ferrous scrap* by an authorized recycled-copper exporter is taxable and subject to the Steel Sector minimum valuation benchmark ($60\%$ of the adjusted steel bar benchmark). Here, the SRO applies **only** to the ferrous scrap supply, not to the copper itself.",
+            ],
+            indent=3,
+        ),
+        "2. **Composite Foundries / Dual-Metal Melters:**",
+        render_bullets(
+            [
+                "If a registered manufacturer operates furnaces or rolling mills that process **both** iron/steel (Chapter 72) and non-ferrous metals (e.g., aluminum or brass castings), the unit falls under the Steel Sector regulatory net (including Section 40C electronic monitoring) for its ferrous operations.",
+                "**Risk Mitigation:** Such businesses must maintain strict, auditable segregation of raw material inventories, dedicated production lines/electricity sub-meters, and separate PCT-coded invoicing so tax authorities do not extrapolate steel production benchmarks onto non-ferrous turnover.",
+            ],
+            indent=3,
+        ),
+        "3. **High-Alloy Steels Misclassified as Non-Ferrous:**",
+        render_bullets(
+            [
+                'Businesses dealing in **stainless steel** or **silicon/manganese alloy steels** sometimes mistakenly assume that high percentages of chromium or nickel make the metal "non-ferrous." Per PCT Section XV Note 5, as long as iron predominates by weight, the product remains **Iron & Steel (Chapter 72)** and is fully subject to applicable Steel Sector rules.',
+            ],
+            indent=3,
+        ),
+    ])
+
+    return "\n\n".join([
+        "## Part 3: Legal Evaluation — Do Non-Ferrous Metals Fall Under the Iron & Steel Sector and Its SROs?",
+        conclusion,
+        legal_basis,
+        edge_cases,
+    ])
+
+
+def build_summary_matrix() -> str:
+    table = Table(
+        headers=["Parameter", "Ferrous Metals & Steel", "Non-Ferrous Metals"],
+        rows=[
+            ["**PCT / HS Chapters**", "Chapters **72 & 73**", "Chapters **74 to 81**"],
+            ['**Falls in "Iron & Steel Sector"?**', "**Yes**", "**No**"],
+            [
+                "**Steel Minimum Value SROs (e.g., S.R.O. 2402(I)/2025, 2086(I)/2026)**",
+                "**Applicable** (for listed local steel goods & specified remeltable ferrous scrap)",
+                "**Not Applicable** (taxed on actual transaction value u/s 2(46))",
+            ],
+            [
+                "**Electronic Production Monitoring (Sec. 40C / Ch. XIV-BA / STGO 29 of 2026)**",
+                "**Applicable** (melters, re-rollers, composite steel units)",
+                "**Not Applicable** (unless notified separately for a specific non-ferrous industry)",
+            ],
+            [
+                "**Eleventh Schedule Withholding**",
+                "General withholding rules + specific ferrous scrap (`7204.4990`) rules",
+                "General withholding rules + targeted rules for **Lead/Scrap Batteries** (80%) & **Copper Cable Cutting Scrap** (`7404.0090`)",
+            ],
+            [
+                "**Alloy Classification Rule**",
+                r"Iron ($\text{Fe}$) predominates by weight (includes stainless steel)",
+                r"Non-iron metal ($\text{Cu}, \text{Al}, \text{Zn}$, etc.) predominates by weight (includes brass, bronze)",
+            ],
+        ],
+    ).render()
+
+    return "\n\n".join(["## Summary Comparison Matrix", table])
+
+
+def generate_markdown() -> str:
+    title = "# Metals, Ferrous vs. Non-Ferrous Metals, and Steel: Metallurgical Distinction & Analysis under Pakistan's Sales Tax Regime"
+    sections = [
+        title,
+        build_executive_summary(),
+        "---",
+        build_part_1(),
+        "---",
+        build_part_2(),
+        "---",
+        build_part_3(),
+        "---",
+        build_summary_matrix(),
+    ]
+    return "\n\n".join(sections)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Generate the ferrous vs. non-ferrous metals sales tax analysis Markdown file."
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("ferrous_vs_non_ferrous_metals_steel_sector_sales_tax_analysis.md"),
+        help="Output Markdown file path.",
+    )
+    args = parser.parse_args()
+
+    markdown = generate_markdown()
+    args.output.write_text(markdown, encoding="utf-8", newline="\n")
+    print(f"Wrote {args.output} ({len(markdown)} chars)")
+
+
+if __name__ == "__main__":
+    main()
